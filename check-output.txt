@@ -1,0 +1,125 @@
+# 0. leftovers from an earlier run
+removed 0 object(s)
+
+# 1. anonymous client (application id + REST key, no session)
+PASS  anonymous me  ->  400 {"code":209,"error":"Sign in first."}
+PASS  anonymous listTickets  ->  400 {"code":209,"error":"Sign in first."}
+PASS  anonymous createTicket  ->  400 {"code":209,"error":"Sign in first."}
+PASS  anonymous GET /classes/Ticket  ->  400 {"code":119,"error":"Permission denied"}
+PASS  anonymous GET /classes/Reply  ->  400 {"code":119,"error":"Permission denied"}
+PASS  anonymous POST /classes/Ticket  ->  400 {"code":119,"error":"Permission denied"}
+PASS  anonymous GET /users  ->  400 {"code":119,"error":"Permission denied"}
+PASS  anonymous GET /roles  ->  400 {"code":119,"error":"Permission denied"}
+PASS  made-up session token  ->  400 {"code":209,"error":"Invalid session token"}
+PASS  no client key at all: me  ->  403 {"error":"unauthorized"}
+PASS  no client key at all: GET /classes/Ticket  ->  403 {"error":"unauthorized"}
+
+# 2. sign-up and login (client)
+PASS  sign up alice  ->  201 {"username":"check-alice","createdAt":"2026-12-15T12:27:49.460Z","sessionToken":"r:<token>","updatedAt":"2026-12-15T12:27:49.604Z","objectId":"G0UaO7WiDu","ACL":{"G0UaO7WiDu":{"read":true,"write":true}},"name":"Alice Check"}
+PASS  sign up bob  ->  201 {"username":"check-bob","createdAt":"2026-12-15T12:27:49.647Z","sessionToken":"r:<token>","updatedAt":"2026-12-15T12:27:49.762Z","objectId":"sDAV3I3dSl","ACL":{"sDAV3I3dSl":{"read":true,"write":true}}}
+PASS  sign up with a taken username  ->  400 {"code":202,"error":"Account already exists for this username."}
+PASS  sign up with an extra field (isStaff)  ->  400 {"code":119,"error":"Permission denied"}
+PASS  sign up with a 101-character name  ->  400 {"code":142,"error":"name must be text of at most 100 characters."}
+PASS  login with a wrong password  ->  404 {"code":101,"error":"Invalid username/password."}
+PASS  login alice  ->  200 {"objectId":"G0UaO7WiDu","username":"check-alice","name":"Alice Check","email":"check-alice@example.com","createdAt":"2026-12-15T12:27:49.460Z","updatedAt":"2026-12-15T12:27:49.604Z","ACL":{"G0UaO7WiDu":{"read":true,"write":true}}…
+PASS  login bob  ->  200 {"objectId":"sDAV3I3dSl","username":"check-bob","createdAt":"2026-12-15T12:27:49.647Z","updatedAt":"2026-12-15T12:27:49.762Z","ACL":{"sDAV3I3dSl":{"read":true,"write":true}},"sessionToken":"r:<token>"}
+PASS  login staff  ->  200 {"objectId":"zrccGmNwQy","username":"staff","name":"Help Desk Staff","createdAt":"2026-12-15T12:20:09.682Z","updatedAt":"2026-12-15T12:20:09.979Z","ACL":{"zrccGmNwQy":{"read":true,"write":true}},"sessionToken":"r:<token>"}
+
+# 3. staff role (master: setStaff)
+(staff account is already in the role)
+PASS  customer calls setStaff  ->  400 {"code":119,"error":"Master key required."}
+PASS  customer calls clientProbe  ->  400 {"code":119,"error":"Master key required."}
+PASS  master setStaff(staff, true)  ->  200 {"result":{"id":"zrccGmNwQy","username":"staff","isStaff":true}}
+PASS  staff me (JS key)  ->  200 {"result":{"id":"zrccGmNwQy","username":"staff","email":null,"name":"Help Desk Staff","isStaff":true}}
+PASS  alice me (JS key)  ->  200 {"result":{"id":"G0UaO7WiDu","username":"check-alice","email":"check-alice@example.com","name":"Alice Check","isStaff":false}}
+
+# 4. customers open tickets (client)
+PASS  alice createTicket  ->  200 {"result":{"id":"kxVUbpGJEs","subject":"Printer is on fire","description":"Smoke from tray 2.","priority":"urgent","status":"open","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"check-alice@ex…
+PASS  bob createTicket (default priority)  ->  200 {"result":{"id":"gDdOlZd0NW","subject":"Invoice question","description":"Why two charges?","priority":"normal","status":"open","customer":{"id":"sDAV3I3dSl","name":"check-bob","username":"check-bob","email":null},"replyCount":0,"l…
+PASS  createTicket without subject  ->  400 {"code":142,"error":"subject is required."}
+PASS  createTicket with priority "asap"  ->  400 {"code":142,"error":"priority must be one of: low, normal, high, urgent."}
+PASS  createTicket with a 201-character subject  ->  400 {"code":142,"error":"subject must be at most 200 characters."}
+PASS  createTicket with a blank description  ->  400 {"code":142,"error":"description is required."}
+PASS  createTicket ignores customer/status sent by the client  ->  200 {"result":{"id":"qk81lwKPjH","subject":"Hijack","description":"y","priority":"normal","status":"open","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"check-alice@example.com"},"replyCount":0,"l…
+
+# 5. a customer never sees another customer's tickets (client)
+PASS  alice listTickets: only her two  ->  200 {"result":{"tickets":[{"id":"qk81lwKPjH","subject":"Hijack","description":"y","priority":"normal","status":"open","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"check-alice@example.com"},"repl…
+PASS  bob listTickets: only his one  ->  200 {"result":{"tickets":[{"id":"gDdOlZd0NW","subject":"Invoice question","description":"Why two charges?","priority":"normal","status":"open","customer":{"id":"sDAV3I3dSl","name":"check-bob","username":"check-bob","email":null},"repl…
+PASS  bob listTickets with customerId=alice: still only his  ->  200 {"result":{"tickets":[{"id":"gDdOlZd0NW","subject":"Invoice question","description":"Why two charges?","priority":"normal","status":"open","customer":{"id":"sDAV3I3dSl","name":"check-bob","username":"check-bob","email":null},"repl…
+PASS  bob getTicket(alice's ticket)  ->  404 {"code":101,"error":"Ticket not found."}
+PASS  bob addReply(alice's ticket)  ->  404 {"code":101,"error":"Ticket not found."}
+PASS  bob closeTicket(alice's ticket)  ->  400 {"code":119,"error":"Staff only."}
+PASS  alice closeTicket(own ticket)  ->  400 {"code":119,"error":"Staff only."}
+PASS  alice reopenTicket(own ticket)  ->  400 {"code":119,"error":"Staff only."}
+PASS  getTicket(unknown id) looks the same as a foreign ticket  ->  404 {"code":101,"error":"Ticket not found."}
+PASS  getTicket with a query object as id  ->  400 {"code":142,"error":"ticketId is required."}
+PASS  alice getTicket(own ticket)  ->  200 {"result":{"ticket":{"id":"kxVUbpGJEs","subject":"Printer is on fire","description":"Smoke from tray 2.","priority":"urgent","status":"open","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"chec…
+
+# 6. direct class access with a customer session (client)
+PASS  GET /classes/Ticket  ->  400 {"code":119,"error":"Permission denied"}
+PASS  GET /classes/Ticket/<alice's>  ->  400 {"code":119,"error":"Permission denied"}
+PASS  GET /classes/Ticket/<own> (even own rows go through the API)  ->  400 {"code":119,"error":"Permission denied"}
+PASS  GET /classes/Reply  ->  400 {"code":119,"error":"Permission denied"}
+PASS  POST /classes/Ticket  ->  400 {"code":119,"error":"Permission denied"}
+PASS  PUT /classes/Ticket/<own> status=closed  ->  400 {"code":119,"error":"Permission denied"}
+PASS  DELETE /classes/Ticket/<own>  ->  400 {"code":119,"error":"Permission denied"}
+PASS  POST /classes/Reply on alice's ticket  ->  400 {"code":119,"error":"Permission denied"}
+PASS  GET /users (list users)  ->  400 {"code":119,"error":"Permission denied"}
+PASS  GET /users/<alice>  ->  404 {"code":101,"error":"Object not found."}
+PASS  PUT /users/<alice>  ->  400 {"code":206,"error":"Permission denied"}
+PASS  GET /roles  ->  400 {"code":119,"error":"Permission denied"}
+PASS  PUT /roles/<staff> add myself  ->  400 {"code":119,"error":"Permission denied"}
+PASS  POST /roles  ->  400 {"code":119,"error":"Permission denied"}
+PASS  GET /aggregate/Ticket  ->  403 {"error":"Permission denied"}
+PASS  GET /schemas  ->  403 {"error":"Permission denied"}
+PASS  GET /users/me (own profile)  ->  200 {"objectId":"sDAV3I3dSl","username":"check-bob","createdAt":"2026-12-15T12:27:49.647Z","updatedAt":"2026-12-15T12:27:49.762Z","ACL":{"sDAV3I3dSl":{"read":true,"write":true}},"sessionToken":"r:<token>"}
+PASS  PUT /users/<self> name  ->  200 {"username":"check-bob","updatedAt":"2026-12-15T12:27:55.235Z"}
+PASS  PUT /users/<self> isStaff=true (unknown field)  ->  400 {"code":119,"error":"Permission denied"}
+PASS  bob is still not staff  ->  200 {"result":{"id":"sDAV3I3dSl","username":"check-bob","email":null,"name":"Bob Check","isStaff":false}}
+PASS  GET /users/<self>  ->  200 {"objectId":"sDAV3I3dSl","username":"check-bob","createdAt":"2026-12-15T12:27:49.647Z","updatedAt":"2026-12-15T12:27:55.235Z","name":"Bob Check","ACL":{"sDAV3I3dSl":{"read":true,"write":true}},"sessionToken":"r:<token>"}
+PASS  PUT /users/<self> ACL=public  ->  400 {"code":119,"error":"The ACL of a user cannot be changed."}
+PASS  anonymous GET /users/<alice>  ->  404 {"code":101,"error":"Permission denied"}
+PASS  GET /sessions: only my own session(s)  ->  200 {"results":[{"objectId":"rouZ2gOCKc","sessionToken":"r:<token>","user":{"__type":"Pointer","className":"_User","objectId":"sDAV3I3dSl"},"createdWith":{"action":"signup","authProvider":"password"},"expiresAt":{"__type":"Date","iso"…
+PASS  anonymous GET /sessions  ->  400 {"code":209,"error":"Permission denied"}
+PASS  POST /sessions (clients do not mint sessions)  ->  400 {"code":119,"error":"Permission denied"}
+
+# 7. replies and staff (client)
+PASS  alice addReply(own ticket)  ->  200 {"result":{"id":"p8givX0fhM","ticketId":"kxVUbpGJEs","body":"It is still burning.","author":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"check-alice@example.com"},"authorIsStaff":false,"createdAt":"202…
+PASS  addReply with an empty body  ->  400 {"code":142,"error":"body is required."}
+PASS  staff listTickets: all three, with customer details  ->  200 {"result":{"tickets":[{"id":"kxVUbpGJEs","subject":"Printer is on fire","description":"Smoke from tray 2.","priority":"urgent","status":"open","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"ch…
+PASS  staff listTickets priority=urgent  ->  200 {"result":{"tickets":[{"id":"kxVUbpGJEs","subject":"Printer is on fire","description":"Smoke from tray 2.","priority":"urgent","status":"open","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"ch…
+PASS  staff listTickets customerId=bob  ->  200 {"result":{"tickets":[{"id":"gDdOlZd0NW","subject":"Invoice question","description":"Why two charges?","priority":"normal","status":"open","customer":{"id":"sDAV3I3dSl","name":"Bob Check","username":"check-bob","email":null},"repl…
+PASS  staff listTickets limit=1 skip=1  ->  200 {"result":{"tickets":[{"id":"qk81lwKPjH","subject":"Hijack","description":"y","priority":"normal","status":"open","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"check-alice@example.com"},"repl…
+PASS  listTickets limit=0  ->  400 {"code":142,"error":"limit must be an integer between 1 and 100."}
+PASS  listTickets status=pending  ->  400 {"code":142,"error":"status must be one of: open, closed."}
+PASS  staff getTicket(alice's ticket)  ->  200 {"result":{"ticket":{"id":"kxVUbpGJEs","subject":"Printer is on fire","description":"Smoke from tray 2.","priority":"urgent","status":"open","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"chec…
+PASS  staff addReply  ->  200 {"result":{"id":"4IDFncIwtH","ticketId":"kxVUbpGJEs","body":"Unplug it. Technician on the way.","author":{"id":"zrccGmNwQy","name":"Help Desk Staff","username":"staff","email":null},"authorIsStaff":true,"createdAt":"2026-12-15T12:…
+PASS  staff closeTicket  ->  200 {"result":{"id":"kxVUbpGJEs","subject":"Printer is on fire","description":"Smoke from tray 2.","priority":"urgent","status":"closed","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"check-alice@…
+PASS  staff closeTicket again (no change)  ->  200 {"result":{"id":"kxVUbpGJEs","subject":"Printer is on fire","description":"Smoke from tray 2.","priority":"urgent","status":"closed","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"check-alice@…
+PASS  alice sees the staff reply and the closed status; staff shown by name only  ->  200 {"result":{"ticket":{"id":"kxVUbpGJEs","subject":"Printer is on fire","description":"Smoke from tray 2.","priority":"urgent","status":"closed","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"ch…
+PASS  alice addReply on a closed ticket  ->  400 {"code":119,"error":"This ticket is closed."}
+PASS  alice listTickets status=closed  ->  200 {"result":{"tickets":[{"id":"kxVUbpGJEs","subject":"Printer is on fire","description":"Smoke from tray 2.","priority":"urgent","status":"closed","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"…
+PASS  alice listTickets status=open  ->  200 {"result":{"tickets":[{"id":"qk81lwKPjH","subject":"Hijack","description":"y","priority":"normal","status":"open","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"check-alice@example.com"},"repl…
+PASS  staff reopenTicket  ->  200 {"result":{"id":"kxVUbpGJEs","subject":"Printer is on fire","description":"Smoke from tray 2.","priority":"urgent","status":"open","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"check-alice@ex…
+PASS  alice addReply after reopen  ->  200 {"result":{"id":"AhPeEbSPlR","ticketId":"kxVUbpGJEs","body":"thanks","author":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"check-alice@example.com"},"authorIsStaff":false,"createdAt":"2026-12-15T12:27:…
+PASS  getTicket replyLimit=1 replySkip=2  ->  200 {"result":{"ticket":{"id":"kxVUbpGJEs","subject":"Printer is on fire","description":"Smoke from tray 2.","priority":"urgent","status":"open","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"chec…
+PASS  most recently active ticket is listed first  ->  200 {"result":{"tickets":[{"id":"kxVUbpGJEs","subject":"Printer is on fire","description":"Smoke from tray 2.","priority":"urgent","status":"open","customer":{"id":"G0UaO7WiDu","name":"Alice Check","username":"check-alice","email":"ch…
+
+# 8. what is stored (master)
+PASS  ticket row ACL: owner read + role:staff read, no write  ->  200 {"objectId":"kxVUbpGJEs","lastActivityAt":{"__type":"Date","iso":"2026-12-15T12:27:57.218Z"},"subject":"Printer is on fire","description":"Smoke from tray 2.","priority":"urgent","status":"open","customer":{"__type":"Pointer","cla…
+PASS  reply row ACLs: same  ->  200 {"results":[{"objectId":"p8givX0fhM","ticket":{"__type":"Pointer","className":"Ticket","objectId":"kxVUbpGJEs"},"author":{"__type":"Pointer","className":"_User","objectId":"G0UaO7WiDu"},"body":"It is still burning.","authorIsStaff…
+PASS  user row ACL: private to the user, although sign-up asked for a public ACL  ->  200 {"objectId":"G0UaO7WiDu","username":"check-alice","name":"Alice Check","email":"check-alice@example.com","createdAt":"2026-12-15T12:27:49.460Z","updatedAt":"2026-12-15T12:27:49.604Z","ACL":{"G0UaO7WiDu":{"read":true,"write":true}}…
+
+# 9. client class creation, logout (client)
+FAIL  a signed-in client cannot create a brand-new class  ->  201 {"objectId":"AG6HHFEsXE","createdAt":"2026-12-15T12:27:58.469Z"}
+FAIL  an anonymous client cannot create a brand-new class  ->  201 {"objectId":"tq6tmHg2iN","createdAt":"2026-12-15T12:27:58.630Z"}
+PASS  logout  ->  200 {}
+PASS  the session token is dead after logout  ->  400 {"code":209,"error":"Invalid session token"}
+removed the CheckJunk class the client was able to create: 200 200
+removed the CheckJunkAnon class the client was able to create: 200 200
+
+# 10. clean up
+removed 10 object(s)
+left on the app: 0 ticket(s), 0 reply(ies), users: staff
+
+94 passed, 2 failed  (21 call_parse_server_rest_api calls)

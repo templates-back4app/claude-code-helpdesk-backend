@@ -1,0 +1,7 @@
+{
+  "name": "b4a-mcp-bridge",
+  "private": true,
+  "type": "module",
+  "description": "Lab tool: keeps one Back4app backend MCP server alive and exposes its tools on the command line, with a log of every call.",
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.12.0" }
+}

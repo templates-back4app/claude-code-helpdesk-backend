@@ -1,0 +1,227 @@
+[
+  {
+    "method": "POST",
+    "url": "/schemas/Ticket",
+    "intent": {
+      "operation": "create",
+      "target": "Ticket",
+      "requiresMasterKey": true
+    },
+    "body": {
+      "className": "Ticket",
+      "fields": {
+        "subject": {
+          "type": "String",
+          "required": true
+        },
+        "description": {
+          "type": "String",
+          "required": true
+        },
+        "priority": {
+          "type": "String",
+          "required": true,
+          "defaultValue": "normal"
+        },
+        "status": {
+          "type": "String",
+          "required": true,
+          "defaultValue": "open"
+        },
+        "customer": {
+          "type": "Pointer",
+          "targetClass": "_User",
+          "required": true
+        },
+        "replyCount": {
+          "type": "Number",
+          "required": true,
+          "defaultValue": 0
+        },
+        "lastReplyAt": {
+          "type": "Date"
+        },
+        "closedAt": {
+          "type": "Date"
+        },
+        "closedBy": {
+          "type": "Pointer",
+          "targetClass": "_User"
+        },
+        "lastActivityAt": {
+          "type": "Date",
+          "required": true
+        }
+      },
+      "classLevelPermissions": {
+        "find": {},
+        "count": {},
+        "get": {},
+        "create": {},
+        "update": {},
+        "delete": {},
+        "addField": {},
+        "protectedFields": {
+          "*": []
+        }
+      },
+      "indexes": {
+        "customer_activity": {
+          "_p_customer": 1,
+          "lastActivityAt": -1
+        },
+        "status_activity": {
+          "status": 1,
+          "lastActivityAt": -1
+        },
+        "activity": {
+          "lastActivityAt": -1
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/schemas/Reply",
+    "intent": {
+      "operation": "create",
+      "target": "Reply",
+      "requiresMasterKey": true
+    },
+    "body": {
+      "className": "Reply",
+      "fields": {
+        "ticket": {
+          "type": "Pointer",
+          "targetClass": "Ticket",
+          "required": true
+        },
+        "author": {
+          "type": "Pointer",
+          "targetClass": "_User",
+          "required": true
+        },
+        "body": {
+          "type": "String",
+          "required": true
+        },
+        "authorIsStaff": {
+          "type": "Boolean",
+          "required": true,
+          "defaultValue": false
+        }
+      },
+      "classLevelPermissions": {
+        "find": {},
+        "count": {},
+        "get": {},
+        "create": {},
+        "update": {},
+        "delete": {},
+        "addField": {},
+        "protectedFields": {
+          "*": []
+        }
+      },
+      "indexes": {
+        "ticket": {
+          "_p_ticket": 1
+        }
+      }
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/schemas/_User",
+    "intent": {
+      "operation": "update",
+      "target": "_User",
+      "requiresMasterKey": true,
+      "isCoreClass": true
+    },
+    "body": {
+      "className": "_User",
+      "fields": {
+        "name": {
+          "type": "String"
+        }
+      },
+      "classLevelPermissions": {
+        "find": {},
+        "count": {},
+        "get": {
+          "requiresAuthentication": true
+        },
+        "create": {
+          "*": true
+        },
+        "update": {
+          "requiresAuthentication": true
+        },
+        "delete": {},
+        "addField": {},
+        "protectedFields": {
+          "*": [
+            "email"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/schemas/_Role",
+    "intent": {
+      "operation": "update",
+      "target": "_Role",
+      "requiresMasterKey": true,
+      "isCoreClass": true
+    },
+    "body": {
+      "className": "_Role",
+      "classLevelPermissions": {
+        "find": {},
+        "count": {},
+        "get": {},
+        "create": {},
+        "update": {},
+        "delete": {},
+        "addField": {},
+        "protectedFields": {
+          "*": []
+        }
+      }
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/schemas/_Session",
+    "intent": {
+      "operation": "update",
+      "target": "_Session",
+      "requiresMasterKey": true,
+      "isCoreClass": true
+    },
+    "body": {
+      "className": "_Session",
+      "classLevelPermissions": {
+        "find": {
+          "requiresAuthentication": true
+        },
+        "count": {},
+        "get": {
+          "requiresAuthentication": true
+        },
+        "create": {},
+        "update": {},
+        "delete": {
+          "requiresAuthentication": true
+        },
+        "addField": {},
+        "protectedFields": {
+          "*": []
+        }
+      }
+    }
+  }
+]

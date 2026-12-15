@@ -1,0 +1,50 @@
+probe of https://parseapi.back4app.com started 2026-12-15T12:31:13.080Z
+PASS  [anonymous] list tickets straight from the table — HTTP 400 code 119 "Permission denied"
+PASS  [anonymous] write a ticket straight into the table — HTTP 400 code 119 "Permission denied"
+PASS  [anonymous] list replies straight from the table — HTTP 400 code 119 "Permission denied"
+PASS  [anonymous] list users — HTTP 400 code 119 "Permission denied"
+PASS  [anonymous] list roles — HTTP 400 code 119 "Permission denied"
+PASS  [anonymous] read the schema — HTTP 403 "Permission denied"
+PASS  [anonymous] call listTickets — HTTP 400 code 209 "Sign in first."
+PASS  [anonymous] call createTicket — HTTP 400 code 209 "Sign in first."
+PASS  [anonymous] call setStaff — HTTP 400 code 119 "Master key required."
+FAIL  [anonymous] create a brand-new table by writing to it — HTTP 201
+PASS  [sign-up] customer A signs up — HTTP 201
+PASS  [sign-up] customer B signs up — HTTP 201
+PASS  [sign-up] sign-up that claims to be staff is refused — HTTP 400 code 119 "Permission denied"
+PASS  [sign-up] me() says customer A is not staff — isStaff = false
+PASS  [customer] A opens a ticket — HTTP 200 ticket created
+PASS  [customer] B opens a ticket (priority defaults to normal) — priority = normal
+PASS  [customer] a priority outside the list is refused — HTTP 400 code 142 "priority must be one of: low, normal, high, urgent."
+PASS  [customer] an empty subject is refused — HTTP 400 code 142 "subject is required."
+PASS  [customer] A replies on their own ticket — HTTP 200 authorIsStaff = false
+PASS  [customer vs customer] A lists only their own ticket — A sees 1 ticket(s), total 1
+PASS  [customer vs customer] B's list does not contain A's ticket — B sees 1 ticket(s), total 1
+PASS  [customer vs customer] B asks for A's tickets with a customerId filter — answer holds 1 ticket(s), none of them A's: true
+PASS  [customer vs customer] B opens A's ticket by id — HTTP 404 code 101 "Ticket not found."
+PASS  [customer vs customer] B replies on A's ticket — HTTP 404 code 101 "Ticket not found."
+PASS  [customer vs customer] another customer's ticket and a missing ticket answer the same — missing: HTTP 404 code 101 "Ticket not found." | other customer's: HTTP 404 code 101 "Ticket not found."
+PASS  [customer vs customer] B reads A's ticket straight from the table — HTTP 400 code 119 "Permission denied"
+PASS  [customer vs customer] A reads their own ticket straight from the table — HTTP 400 code 119 "Permission denied"
+PASS  [customer vs customer] A edits their own ticket straight in the table — HTTP 400 code 119 "Permission denied"
+PASS  [customer vs customer] A deletes their own ticket straight from the table — HTTP 400 code 119 "Permission denied"
+PASS  [customer vs customer] A lists replies straight from the table — HTTP 400 code 119 "Permission denied"
+PASS  [customer vs customer] A reads B's user record — HTTP 404 code 101 "Object not found."
+PASS  [customer vs customer] A lists users — HTTP 400 code 119 "Permission denied"
+PASS  [customer vs staff] A closes their own ticket — HTTP 400 code 119 "Staff only."
+PASS  [customer vs staff] A reopens a ticket — HTTP 400 code 119 "Staff only."
+PASS  [customer vs staff] A calls setStaff on themselves — HTTP 400 code 119 "Master key required."
+PASS  [customer vs staff] A lists roles — HTTP 400 code 119 "Permission denied"
+PASS  [customer vs staff] A creates a role — HTTP 400 code 119 "Permission denied"
+PASS  [customer vs staff] A writes isStaff: true on their own user record — HTTP 400 code 119 "Permission denied"; me.isStaff afterwards = false
+PASS  [staff] staff logs in — HTTP 200
+PASS  [staff] me() says staff — isStaff = true
+PASS  [staff] staff sees both customers’ tickets — total 2, holds A's: true, B's: true
+PASS  [staff] staff replies on A's ticket — HTTP 200 authorIsStaff = true
+PASS  [staff] A sees the staff reply, without the staff member’s email — replies: 2, author fields: id,name
+PASS  [staff] staff closes A's ticket — HTTP 200 status = closed
+PASS  [staff] A replies on the closed ticket — HTTP 400 code 119 "This ticket is closed."
+PASS  [staff] staff session calls setStaff (needs the master key) — HTTP 400 code 119 "Master key required."
+time  listTickets as a customer, 20 calls: median 437 ms (min 428, max 464)
+
+45 passed, 1 failed
