@@ -16,7 +16,7 @@ Nothing was created or deployed that day. Files written locally: cloud/main.js, 
 
 ## Day 2 (2026-12-15) — resumed after the coordinator created helpdesk-lab by hand in the dashboard
 
-App: helpdesk-lab, application id mhWoSuqN4pWT4fji94PQu8tlGbUwieulS8IpUOoM. Keys are in .env (git-ignored).
+App: helpdesk-lab, application id in .env. Keys are in .env (git-ignored).
 
 ### MCP tool calls, in order (times UTC)
 
