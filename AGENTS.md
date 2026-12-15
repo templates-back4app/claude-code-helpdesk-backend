@@ -19,8 +19,8 @@ Ask for these; do not try to work around them.
   (Dashboard → New App → Build your Backend) and tell you its name.
 - **Keys.** The person copies `.env.example` to `.env` and fills it in from App Settings → Security & Keys.
   Never print `MASTER_KEY`, never commit `.env` or `.credentials.local.json`.
-- **An account key for the MCP server.** It reaches every app on the account: one `get_parse_apps` answer
-  carries the master key of each app. Ask before using one, and only on an account with no production apps.
+- **An account key for the MCP server.** It reaches every app on the account. Ask before using one, and only
+  on an account with no production apps.
 - **Client Class Creation.** App Settings → Advanced Options. On the Free plan the page asked for an upgrade
   before it could be switched off. Changing plan costs money: the person decides.
 
