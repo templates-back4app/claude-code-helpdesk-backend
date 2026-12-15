@@ -32,6 +32,7 @@ The failing check: `POST /classes/<a name that does not exist>` with no session 
 
 ## What is in here
 
+- `AGENTS.md` — the short version for an AI agent: what needs a person, the commands, the success criteria, what to do when a step fails, how to clean up.
 - `PROMPT.md` — the one prompt the session received and how the session was run.
 - `RUN-LOG.md` — the session's own log: every MCP tool call in order, every error with its exact text, and what it changed to get past each one.
 - `cloud/main.js`, `cloud/helpdesk.js` — the Cloud Code that is live: the eight functions and the hooks.
